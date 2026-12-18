@@ -10,6 +10,7 @@ import { ScreenSubtitle, ScreenTitle, SectionHeading } from '@/components/common
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { domainApi } from '@/services/domain';
 import { BatchCard } from './BatchCard';
+import { ROUTES } from '@/constants/routes';
 
 interface BatchChild extends Record<string, unknown> {
   product_id?: string | number;
@@ -31,6 +32,7 @@ interface BatchChild extends Record<string, unknown> {
   reserved_quantity?: string | number;
   recalled_quantity?: string | number;
   barcode_value?: string;
+  qr_job_id?: string | number | null ;
 }
 
 interface BatchGroup extends Record<string, unknown> {
@@ -86,7 +88,14 @@ function summarizeGradeLots(children: BatchChild[]): GradeLotSummary[] {
     const grade = child.product_grade || child.grade_name || 'Grade not set';
     const manufacturingDate = displayValue(child.manufacturing_date).slice(0, 10);
     const expiryDate = displayValue(child.expiry_date).slice(0, 10);
-    const key = JSON.stringify([grade, manufacturingDate, expiryDate]);
+    const key = JSON.stringify([
+      child.product_id ?? child.product_sku ?? grade,
+      grade,
+      manufacturingDate,
+      expiryDate,
+      child.package_quantity ?? null,
+      child.uom ?? null,
+    ]);
     const quantity = Number(child.quantity ?? 0);
     const existing = grades.get(key);
 
@@ -139,13 +148,21 @@ export function BatchesOverview() {
   const totalUnits = batchGroups.reduce((sum, group) => sum + Number(group.total_quantity ?? 0), 0);
   const totalGrades = new Set(
     batchGroups.flatMap((group) =>
-      (group.batches ?? []).map((child) => String(child.product_id ?? '')),
+      (group.batches ?? []).map((child) =>
+        String(child.product_grade || child.grade_name || 'Grade not set'),
+      ),
     ),
   ).size;
   const selectedChildren = selectedBatch?.batches ?? [];
   const selectedGradeCount = new Set(
     selectedChildren.map((child) => child.product_grade || child.grade_name || 'Grade not set'),
   ).size;
+  const selectedJobId = selectedChildren.find((child) => child.qr_job_id != null)?.qr_job_id;
+  const viewQrDetails = () => {
+    if (selectedJobId == null) return;
+    setSelectedBatch(null);
+    router.push(`${ROUTES.dispatch.batchQrDetails(String(selectedJobId))}?status=NOT_MARKED`);
+  };
 
   return (
     <>
@@ -247,6 +264,19 @@ export function BatchesOverview() {
                   <CompactMetric label="Grades" value={String(selectedGradeCount)} />
                   <CompactMetric label="Quantity" value={displayValue(selectedBatch.total_quantity)} />
                 </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="View QR details"
+                  onPress={viewQrDetails}
+                  disabled={selectedJobId == null}
+                  className={`mt-4 w-full rounded-xl bg-[#0ba178] px-4 py-3 ${
+                    selectedJobId == null ? 'opacity-50' : ''
+                  }`}>
+                  <Text className="text-center text-sm font-lexend-semibold text-white">
+                    View QR Details
+                  </Text>
+                </Pressable>
 
                 <Text className="mb-2 mt-4 text-sm font-lexend-semibold text-ink">
                   Grade dates

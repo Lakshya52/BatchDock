@@ -112,7 +112,7 @@ export async function raise(req: Request, res: Response): Promise<void> {
   };
   const missingTransport = [
     ['transporter name', transport.driver_name],
-    ['transporter mobile number', transport.driver_phone],
+    ['driver mobile number', transport.driver_phone],
     ['vehicle number', transport.vehicle_number],
     ['container number', transport.container_number],
   ].filter(([, value]) => !value).map(([label]) => label);
@@ -661,11 +661,22 @@ export async function recallQr(req: Request, res: Response): Promise<void> {
       }
       // Loading sessions are MongoDB-only, so on MySQL no label can already be
       // loaded and there is no session total to adjust.
-      // The unit leaves this order: drop its line and lower the order quantity.
+      // The unit leaves this order: lower the matching line by one and drop it
+      // only when it reaches zero; other lines on the order stay untouched.
       const orderLines = parseOrderLines(order.order_lines);
-      const remainingLines = orderLines.filter(
-        (line: any) => Number(line?.batch_id) !== Number(label.batch_id),
-      );
+      const remainingLines: any[] = [];
+      let remainingToRemove = 1;
+      for (const line of orderLines) {
+        if (remainingToRemove > 0 && Number(line?.batch_id) === Number(label.batch_id)) {
+          const quantity = Math.max(0, Number(line?.quantity) || 0);
+          const taken = Math.min(quantity, remainingToRemove);
+          const left = quantity - taken;
+          remainingToRemove -= taken;
+          if (left > 0) remainingLines.push({ ...line, quantity: left });
+        } else {
+          remainingLines.push(line);
+        }
+      }
       await conn.execute(
         `UPDATE dispatch_orders SET order_lines = ?, quantity = ?, remarks = ?, admin_remarks = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND tenant_id = ? ${dv.sql}`,
         [JSON.stringify(remainingLines), Math.max(0, Number(order.quantity || 0) - 1), reason, reason, order.id, tenantId, ...dv.params]

@@ -63,7 +63,7 @@ const navSections: { title: string; items: NavItem[] }[] = [
         path: "/loading-monitor",
         icon: <Activity size={20} />,
         roles: ["ADMIN"],
-        badge: "LIVE",
+        // badge: "LIVE",
       },
       {
         label: "Masters",
@@ -78,12 +78,6 @@ const navSections: { title: string; items: NavItem[] }[] = [
         roles: ["ADMIN"],
       },
       {
-        label: "Reports",
-        path: "/reports",
-        icon: <FileBarChart size={20} />,
-        roles: ["ADMIN"],
-      },
-      {
         label: "Inventory",
         path: "/inventory",
         icon: <Package size={20} />,
@@ -93,6 +87,12 @@ const navSections: { title: string; items: NavItem[] }[] = [
         label: "Warehouse Management",
         path: "/storage",
         icon: <Warehouse size={20} />,
+        roles: ["ADMIN"],
+      },
+      {
+        label: "Reports",
+        path: "/reports",
+        icon: <FileBarChart size={20} />,
         roles: ["ADMIN"],
       },
     ],

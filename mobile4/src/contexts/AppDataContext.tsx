@@ -27,15 +27,28 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
-    const [p, u, s, w, c] = await Promise.allSettled([
+    const [p, u, s, w, c, b] = await Promise.allSettled([
       domainApi.products(),
       domainApi.uoms(),
       domainApi.shelfLocations(),
       domainApi.warehouses(),
       domainApi.clients(),
+      domainApi.bagQuantities(),
     ]);
     if (p.status === 'fulfilled') setProducts(p.value);
-    if (u.status === 'fulfilled') setUoms(u.value);
+    // A product's bag_quantity_id may reference either the uoms master or the
+    // bag_quantities master. Backend lookups resolve uoms first, then fall back
+    // to bag_quantities, so only add bag quantities whose id is not a uom.
+    if (u.status === 'fulfilled' || b.status === 'fulfilled') {
+      const uomItems = u.status === 'fulfilled' ? u.value : [];
+      const uomIds = new Set(uomItems.map((item) => String(item.id)));
+      setUoms([
+        ...uomItems,
+        ...(b.status === 'fulfilled'
+          ? b.value.filter((item) => !uomIds.has(String(item.id)))
+          : []),
+      ]);
+    }
     if (s.status === 'fulfilled') setShelfLocations(s.value);
     if (w.status === 'fulfilled') setWarehouses(w.value);
     if (c.status === 'fulfilled') setClients(c.value);
@@ -51,7 +64,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     for (const warehouse of warehouses) {
       for (const rack of warehouse.racks ?? []) {
         for (const cell of rack.cells ?? []) {
-          if (cell.shelf_location_id) map[cell.shelf_location_id] = warehouse.id;
+          if (cell.shelf_location_id === undefined || cell.shelf_location_id === null) continue;
+          map[String(cell.shelf_location_id)] = warehouse.id;
         }
       }
     }

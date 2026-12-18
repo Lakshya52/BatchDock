@@ -42,7 +42,19 @@ export function CreateBatchPreview() {
   };
 
   return (
-    <WorkflowShell>
+    <WorkflowShell
+      footer={
+        <>
+          {busy ? <ActivityIndicator className="mb-3" color="#0b218c" /> : null}
+          {error ? <Text className="mb-3 text-center text-sm text-red-600">{error}</Text> : null}
+          <StepActions
+            onPrevious={() => router.push('/batches/create/details')}
+            onNext={submit}
+            nextLabel="Submit"
+            nextDisabled={busy || items.length === 0}
+          />
+        </>
+      }>
       <ScreenTitle>Create a Stock Batch</ScreenTitle>
       <BatchStepper active={4} />
 
@@ -86,15 +98,6 @@ export function CreateBatchPreview() {
         })}
       </View>
 
-      {busy ? <ActivityIndicator className="mt-4" color="#0b218c" /> : null}
-      {error ? <Text className="mt-3 text-center text-sm text-red-600">{error}</Text> : null}
-
-      <StepActions
-        onPrevious={() => router.push('/batches/create/details')}
-        onNext={submit}
-        nextLabel="Submit"
-        nextDisabled={busy || items.length === 0}
-      />
     </WorkflowShell>
   );
 }

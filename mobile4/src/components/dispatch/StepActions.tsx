@@ -13,7 +13,7 @@ export function StepActions({
   nextDisabled?: boolean;
 }) {
   return (
-    <View className="mt-7 flex-row gap-3">
+    <View className="flex-row gap-3">
       <Pressable
         onPress={onPrevious}
         className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-brand">

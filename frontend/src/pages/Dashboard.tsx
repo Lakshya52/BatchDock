@@ -158,7 +158,7 @@ export default function Dashboard() {
   const recentLogs = (data.recentActivity || []).slice(0, 6);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto"> 
       {logoUploadNotice && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800" role="status">Your workspace was created, but the logo could not be saved ({logoUploadNotice}). You can upload it later in <Link to="/settings" className="font-semibold underline">Settings</Link>.</div>}
       {/* 1. WELCOME HEADER (Big, friendly, clear date) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">

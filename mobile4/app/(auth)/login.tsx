@@ -59,7 +59,8 @@ export default function LoginScreen() {
           autoCorrect={false}
           keyboardType="email-address"
           placeholder="Email id"
-          className="h-12 rounded-xl bg-line px-4 font-lexend text-ink"
+          placeholderTextColor="#65718c"
+          className="h-12 rounded-xl bg-line pl-4 pr-4 font-lexend text-ink"
         />
 
         <Text className="mb-2 mt-5 text-sm font-lexend-medium text-ink">Password</Text>
@@ -69,6 +70,7 @@ export default function LoginScreen() {
             onChangeText={setPassword}
             secureTextEntry={!showPassword}
             placeholder="Password"
+            placeholderTextColor="#65718c"
             returnKeyType="done"
             onSubmitEditing={handleLogin}
             className="h-12 rounded-xl bg-line pl-4 pr-12 font-lexend text-ink"

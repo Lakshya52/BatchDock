@@ -28,6 +28,7 @@ export function ScreenContainer({
     <ScrollView
       className={`flex-1 bg-canvas ${className}`}
       contentContainerStyle={{ paddingBottom: 24 }}
+      keyboardShouldPersistTaps="handled"
       alwaysBounceVertical={Boolean(onRefresh)}
       refreshControl={
         onRefresh ? (

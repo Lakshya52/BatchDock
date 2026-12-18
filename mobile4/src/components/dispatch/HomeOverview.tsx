@@ -75,7 +75,7 @@ export function HomeOverview() {
   }, [refreshOrders, refreshJobs, refreshToday, refreshDashboard]);
 
   const readyToLoad = (orders ?? []).filter((o) => o.status === 'APPROVED').length;
-  const waitingApproval = (orders ?? []).filter((o) => o.status === 'PENDING').length;
+  const batchesReadyToLoad = Number(dashboard?.dispatchQueueStats?.approved_ready ?? 0);
   const labelsWaiting = (jobs?.items ?? []).filter((j) => j.can_print_initial).length;
   const dispatchedToday = Array.isArray(today) ? today.length : Number(dashboard?.dispatchedToday ?? 0);
 
@@ -100,7 +100,7 @@ export function HomeOverview() {
           <View className="mt-3 gap-3">
             <View className="flex-row gap-3">
               <SmallKpi icon={<ClipboardList size={18} color="#4a72c4" />} value={String(readyToLoad)} label="Orders ready to load" />
-              <SmallKpi icon={<Clock size={18} color="#d99032" />} value={String(waitingApproval)} label="Waiting for approval" />
+              <SmallKpi icon={<Clock size={18} color="#d99032" />} value={String(batchesReadyToLoad)} label="Batches ready to load" />
             </View>
             <View className="flex-row gap-3">
               <SmallKpi icon={<QrCode size={18} color="#7b5cd6" />} value={String(labelsWaiting)} label="Labels awaiting web printing" />

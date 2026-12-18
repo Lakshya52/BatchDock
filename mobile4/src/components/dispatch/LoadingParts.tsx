@@ -1,9 +1,28 @@
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { Download, Truck } from 'lucide-react-native';
 
+import { downloadPackingListPdf } from '@/services/packingList';
 import type { ActiveSession, DispatchOrder, ScanEvent } from '@/types/domain';
 
 export function LoadingOrderCard({ order, onStart }: { order: DispatchOrder; onStart: () => void }) {
+  const [downloading, setDownloading] = useState(false);
+
+  const downloadPackingList = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      await downloadPackingListPdf(order.id);
+    } catch (cause) {
+      Alert.alert(
+        'Packing list failed',
+        cause instanceof Error ? cause.message : 'Could not download the packing list.',
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const lines = (order.items ?? []).map((item) => {
     const grade = String(item.grade_name ?? item.product_grade ?? '').trim();
     return {
@@ -50,37 +69,28 @@ export function LoadingOrderCard({ order, onStart }: { order: DispatchOrder; onS
         </View>
       </View>
       <View className="flex-row gap-3 px-4 pb-4">
-        <Pressable className="h-10 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-brand">
-          <Download size={15} color="#0b218c" />
-          <Text className="text-xs font-lexend-semibold text-brand">Packing List</Text>
+        <Pressable
+          onPress={downloadPackingList}
+          disabled={downloading}
+          accessibilityRole="button"
+          accessibilityLabel={`Download packing list for order ${order.order_number}`}
+          className={`h-10 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-brand ${
+            downloading ? 'opacity-60' : ''
+          }`}>
+          {downloading ? (
+            <ActivityIndicator size="small" color="#0b218c" />
+          ) : (
+            <Download size={15} color="#0b218c" />
+          )}
+          <Text className="text-xs font-lexend-semibold text-brand">
+            {downloading ? 'Preparing...' : 'Packing List'}
+          </Text>
         </Pressable>
         <Pressable onPress={onStart} className="h-10 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-[#0ba178]">
           <Truck size={15} color="#ffffff" />
           <Text className="text-xs font-lexend-semibold text-white">Start Loading</Text>
         </Pressable>
       </View>
-    </View>
-  );
-}
-
-export function ScanProgressCard() {
-  return (
-    <View className="mt-4 rounded-2xl border border-[#e6e9f2] bg-[#f7f8fd] p-4">
-      <View className="flex-row items-start justify-between">
-        <View>
-          <Text className="text-[10px] font-lexend-semibold text-muted">SCANNED UNITS</Text>
-          <Text className="mt-1 text-xl font-lexend-bold text-ink">0 / 17</Text>
-        </View>
-        <Text className="text-lg font-lexend-bold text-brand">0%</Text>
-      </View>
-      <View className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#dfe3ee]">
-        <View className="h-full w-0 rounded-full bg-[#0ba178]" />
-      </View>
-      <View className="mt-2 flex-row justify-between">
-        <Text className="text-[10px] font-lexend text-muted">17 units remaining</Text>
-        <Text className="text-[10px] font-lexend text-muted">Last sync 2:34:53 PM</Text>
-      </View>
-      <Text className="mt-1 text-right text-[10px] font-lexend-semibold text-[#0ba178]">● Live</Text>
     </View>
   );
 }

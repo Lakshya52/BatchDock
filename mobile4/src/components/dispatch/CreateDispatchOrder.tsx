@@ -507,26 +507,26 @@ export function CreateDispatchOrder() {
 					label="TRANSPORTER NAME *"
 					value={driverName}
 					onChange={setDriverName}
-					// placeholder="e.g. Ramesh Transport Co."
+					placeholder="e.g. Ramesh Transport Co."
 				/>
 				<Field
-					label="TRANSPORTER MOBILE NUMBER *"
+					label="DRIVER MOBILE NUMBER *"
 					value={driverPhone}
 					onChange={setDriverPhone}
-					// placeholder="e.g. 98765 43210"
+					placeholder="e.g. 98765 43210"
 					icon={<Phone size={18} color="#8e96ac" />}
 				/>
 				<Field
 					label="VEHICLE NUMBER *"
 					value={vehicle}
 					onChange={setVehicle}
-					// placeholder="e.g. MH-12-AB-1234"
+					placeholder="e.g. MH-12-AB-1234"
 				/>
 				<Field
 					label="CONTAINER NUMBER *"
 					value={container}
 					onChange={setContainer}
-					// placeholder="e.g. CONT-9021"
+					placeholder="e.g. CONT-9021"
 				/>
 				<SchedulePicker value={scheduled} onChange={setScheduled} />
 			</View>
@@ -1487,7 +1487,7 @@ function Field({
 	label,
 	value,
 	onChange,
-	// placeholder,
+	placeholder,
 	icon,
 }: {
 	label: string;
@@ -1504,7 +1504,7 @@ function Field({
 			<TextInput
 				value={value}
 				onChangeText={onChange}
-				// placeholder={placeholder}
+				placeholder={placeholder}
 				className="h-12 rounded-xl border border-[#dfe3ee] bg-canvas px-4 font-lexend text-ink"
 			/>
 			{icon ? (

@@ -313,7 +313,7 @@ export default function Reports() {
 				if (tab === "overview") {
 					const [pending, recentQc, recentDispatch] =
 						await Promise.all([
-							api.reports.dispatchRequests({ status: "PENDING" }),
+							api.reports.dispatchRequests({ status: "APPROVED" }),
 							api.reports.qc(),
 							api.reports.dispatch(),
 						]);
@@ -719,7 +719,7 @@ export default function Reports() {
 					bg: "bg-sky-50",
 				},
 				{
-					label: "Pending Requests",
+					label: "Ready for Loading",
 					value: summary.pendingRequests,
 					icon: <ClipboardList size={22} />,
 					color: "text-amber-600",
@@ -948,8 +948,7 @@ export default function Reports() {
 									}
 								>
 									<option value="ALL">All statuses</option>
-									<option value="PENDING">Pending</option>
-									<option value="APPROVED">Approved</option>
+									<option value="APPROVED">Approved / Ready for Loading</option>
 									<option value="REJECTED">Rejected</option>
 									<option value="CLOSED_DISPATCHED">
 										Dispatched
@@ -1031,7 +1030,7 @@ export default function Reports() {
 									size={18}
 									className="text-amber-500"
 								/>{" "}
-								Pending Dispatch Requests
+								Approved Dispatch Requests
 							</h3>
 							<button
 								onClick={() => setTab("dispatch")}
@@ -1096,7 +1095,7 @@ export default function Reports() {
 												colSpan={4}
 												className="px-4 py-10 text-center text-base text-slate-400"
 											>
-												No pending requests
+												No approved dispatch requests
 											</td>
 										</tr>
 									)}

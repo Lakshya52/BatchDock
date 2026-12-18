@@ -45,7 +45,7 @@ const statusBadgeStyle: Record<string, { bg: string; label: string }> = {
 };
 
 function getOrderStatusBadge(order: any): { bg: string; label: string } {
-  const status = order.status || (order.dispatched_at ? 'DISPATCHED' : 'PENDING');
+  const status = order.status || (order.dispatched_at ? 'DISPATCHED' : 'APPROVED');
   return statusBadgeStyle[status] || {
     bg: 'bg-slate-100 text-slate-700 border-slate-300',
     label: order.status || 'Unknown',

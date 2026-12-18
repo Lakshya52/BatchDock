@@ -35,7 +35,7 @@ export function LoadingScan({ complete = false }: { complete?: boolean }) {
   const qrValues = (session?.qr_values ?? []).filter(Boolean);
   const scanned = session?.scanned ?? 0;
   const total = session?.total ?? 0;
-  const expectedQrCount = qrValues.length || total;
+  const expectedQrCount = total > 0 ? total : qrValues.length;
   const allQrCodesScanned = expectedQrCount > 0 && scanned >= expectedQrCount;
   const scanningStopped = complete || allQrCodesScanned;
   const percent = total ? Math.round((scanned / total) * 100) : 0;

@@ -32,7 +32,7 @@ export function DispatchOrderDetails({ orderId }: { orderId: string }) {
     { label: 'Order number', value: String(data?.order_number ?? '-') },
     { label: 'Quantity', value: `${data?.quantity ?? 0} Qty in Total` },
     { label: 'Transporter name', value: String(data?.driver_name ?? '-') },
-    { label: 'Transporter mobile number', value: String(data?.driver_phone ?? '-') },
+    { label: 'Driver mobile number', value: String(data?.driver_phone ?? '-') },
     { label: 'Transporter vehicle number', value: String(data?.vehicle_number ?? '-') },
     { label: 'Container number', value: String(data?.container_number ?? '-') },
     { label: 'Seal number', value: String(data?.seal_number ?? '-') },

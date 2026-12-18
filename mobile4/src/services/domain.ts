@@ -47,6 +47,7 @@ export const domainApi = {
   products: () => authenticatedRequest<Product[]>(API_ENDPOINTS.products.list),
   searchProducts: (q: string) => authenticatedRequest<Product[]>(API_ENDPOINTS.products.search(q)),
   uoms: () => authenticatedRequest<Uom[]>(API_ENDPOINTS.masters.uoms),
+  bagQuantities: () => authenticatedRequest<Uom[]>(API_ENDPOINTS.masters.bagQuantities),
   shelfLocations: () => authenticatedRequest<ShelfLocation[]>(API_ENDPOINTS.shelfLocations.list),
   warehouses: () => authenticatedRequest<Warehouse[]>(API_ENDPOINTS.storage.list),
   clients: () => authenticatedRequest<Client[]>(API_ENDPOINTS.clients.list),

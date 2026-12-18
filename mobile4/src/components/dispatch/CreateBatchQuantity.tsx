@@ -35,7 +35,9 @@ function NumberField({
   }, [value, focused]);
 
   const handleChange = (text: string) => {
-    const cleaned = text.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+    const cleaned = showStepper
+      ? text.replace(/[^0-9]/g, '')
+      : text.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
     setDraft(cleaned);
     const parsed = Number(cleaned);
     onChange(Number.isFinite(parsed) ? parsed : 0);
@@ -57,26 +59,40 @@ function NumberField({
   const atZero = (Number(draft) || 0) <= 0;
 
   return (
-    <View className="flex-1">
-      <Text className="text-[10px] font-lexend-semibold text-ink">{label}</Text>
+    <View style={{ flex: 1 }}>
+      <Text className="text-xs font-lexend-semibold text-ink">{label}</Text>
       <View
         style={{
+          marginTop: 8,
+          height: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          borderRadius: 12,
           borderWidth: 1,
           borderColor: focused ? '#0ba178' : '#dfe3ee',
           backgroundColor: showStepper ? '#ffffff' : '#f1f2f8',
-        }}
-        className={`mt-1 h-10 flex-row items-center rounded-lg ${
-          showStepper ? 'overflow-hidden' : 'px-3'
-        }`}>
+          overflow: showStepper ? 'hidden' : 'visible',
+          paddingHorizontal: showStepper ? 0 : 12,
+        }}>
         {showStepper ? (
           <Pressable
             onPress={() => handleStep(-1)}
             disabled={atZero}
+            accessibilityRole="button"
             accessibilityLabel={`Decrease ${label}`}
-            className={`h-10 w-10 items-center justify-center border-r border-[#e6e9f2] bg-white ${
-              atZero ? 'opacity-40' : ''
-            }`}>
-            <Minus size={15} color="#0b218c" />
+            accessibilityState={{ disabled: atZero }}
+            hitSlop={4}
+            style={({ pressed }) => ({
+              width: 48,
+              height: 46,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#f1f4fb',
+              borderRightWidth: 1,
+              borderRightColor: '#e6e9f2',
+              opacity: atZero ? 0.35 : pressed ? 0.65 : 1,
+            })}>
+            <Minus size={18} color="#0b218c" strokeWidth={2.5} />
           </Pressable>
         ) : null}
         <TextInput
@@ -84,25 +100,48 @@ function NumberField({
           onChangeText={handleChange}
           onFocus={() => setFocused(true)}
           onBlur={handleBlur}
-          keyboardType="decimal-pad"
+          keyboardType={showStepper ? 'number-pad' : 'decimal-pad'}
           selectTextOnFocus
           underlineColorAndroid="transparent"
           style={{
             flex: 1,
+            minWidth: 0,
+            height: 46,
+            margin: 0,
+            paddingVertical: 0,
+            paddingHorizontal: 0,
+            borderWidth: 0,
             outlineWidth: 0,
-            backgroundColor: showStepper ? '#f1f2f8' : 'transparent',
+            textAlign: showStepper ? 'center' : 'left',
+            backgroundColor: 'transparent',
+            color: '#14204b',
+            fontFamily: showStepper ? 'LexendDeca-Bold' : 'LexendDeca-Regular',
+            fontSize: showStepper ? 18 : 14,
+            includeFontPadding: false,
           }}
-          className={`font-lexend outline-0 text-sm text-ink ${showStepper ? 'text-center' : ''}`}
         />
         {showStepper ? (
           <Pressable
             onPress={() => handleStep(1)}
+            accessibilityRole="button"
             accessibilityLabel={`Increase ${label}`}
-            className="h-10 w-10 items-center justify-center border-l border-[#e6e9f2] bg-white">
-            <Plus size={15} color="#0b218c" />
+            hitSlop={4}
+            style={({ pressed }) => ({
+              width: 48,
+              height: 46,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#f1f4fb',
+              borderLeftWidth: 1,
+              borderLeftColor: '#e6e9f2',
+              opacity: pressed ? 0.65 : 1,
+            })}>
+            <Plus size={18} color="#0b218c" strokeWidth={2.5} />
           </Pressable>
         ) : null}
-        {!showStepper && unit ? <Text className="ml-2 text-xs font-lexend text-muted">{unit}</Text> : null}
+        {!showStepper && unit ? (
+          <Text className="ml-2 text-xs font-lexend text-muted">{unit}</Text>
+        ) : null}
       </View>
     </View>
   );
@@ -126,8 +165,49 @@ export function CreateBatchQuantity() {
     return id == null ? '' : uomNamesById.get(String(id)) ?? '';
   };
 
+  const validationError = useMemo(() => {
+    const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+    if (totalQuantity > 10000) return 'A single batch can contain at most 10,000 QR-labelled units.';
+    for (const item of items) {
+      const label = item.product.grade || item.product.name;
+      if (!unitFor(item.product)) return `${label}: no unit of measure is configured for this product.`;
+      if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 1000) {
+        return `${label}: number of packages must be a whole number between 1 and 1000.`;
+      }
+      if (
+        !Number.isFinite(item.packageQuantity) ||
+        item.packageQuantity <= 0 ||
+        item.packageQuantity > 1_000_000
+      ) {
+        return `${label}: package size must be greater than 0.`;
+      }
+      if (
+        !Number.isFinite(item.avgStandardQuantity) ||
+        item.avgStandardQuantity < 0 ||
+        item.avgStandardQuantity > 1_000_000
+      ) {
+        return `${label}: average quantity must be between 0 and 1,000,000.`;
+      }
+    }
+    return null;
+  }, [items, uomNamesById]);
+
   return (
-    <WorkflowShell refreshing={refreshing} onRefresh={onRefresh}>
+    <WorkflowShell
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      footer={
+        <>
+          {validationError ? (
+            <Text className="mb-3 text-center text-sm text-red-600">{validationError}</Text>
+          ) : null}
+          <StepActions
+            onPrevious={() => router.push('/batches/create/select')}
+            onNext={() => router.push('/batches/create/details')}
+            nextDisabled={items.length === 0 || Boolean(validationError)}
+          />
+        </>
+      }>
       <ScreenTitle>Create a Stock Batch</ScreenTitle>
       <BatchStepper active={2} />
       <View className="mt-7">
@@ -157,7 +237,7 @@ export function CreateBatchQuantity() {
                   unit={uom}
                 />
               </View>
-              <View className="flex-row gap-3">
+              <View className="mt-3 flex-row gap-3">
                 <NumberField
                   label="Average Quantity"
                   value={item.avgStandardQuantity}
@@ -189,12 +269,6 @@ export function CreateBatchQuantity() {
         );
       })}
       {items.length === 0 ? <Text className="mt-6 text-center text-sm text-muted">No products selected.</Text> : null}
-
-      <StepActions
-        onPrevious={() => router.push('/batches/create/select')}
-        onNext={() => router.push('/batches/create/details')}
-        nextDisabled={items.length === 0}
-      />
     </WorkflowShell>
   );
 }

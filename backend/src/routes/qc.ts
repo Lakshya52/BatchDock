@@ -21,7 +21,6 @@ router.post('/qr-jobs', authorize('ADMIN'), create);
 router.get('/qr-jobs', authorize('ADMIN', 'DISPATCH'), list);
 router.post('/qr-jobs/print-result', authorize('ADMIN', 'DISPATCH'), reportPrintResult);
 router.get('/qr-jobs/:id/group', authorize('ADMIN', 'DISPATCH'), getGroupById);
-router.post('/qr-jobs/:id/print', authorize('ADMIN', 'DISPATCH'), printInitial);
 // Printing and reprinting are rate limited: each call drives a physical
 // printer, so a stuck client must not flood the queue.
 const printRateLimit = rateLimit({

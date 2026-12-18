@@ -10,11 +10,13 @@ export function LocationPicker({
   value: string | number | null;
   onSelect: (shelfLocationId: string | number, warehouseId: string | number) => void;
 }) {
-  const { shelfLocations, warehouseByShelfLocation, warehouses } = useAppData();
+  const { shelfLocations, warehouseByShelfLocation } = useAppData();
   const [open, setOpen] = useState(false);
 
-  const selected = shelfLocations.find((item) => item.id === value);
-  const defaultWarehouse = warehouses[0]?.id ?? 0;
+  const selected = shelfLocations.find((item) => String(item.id) === String(value));
+  const availableLocations = shelfLocations.filter(
+    (item) => warehouseByShelfLocation[String(item.id)] != null,
+  );
 
   return (
     <>
@@ -33,12 +35,19 @@ export function LocationPicker({
             </Pressable>
           </View>
           <FlatList
-            data={shelfLocations}
+            data={availableLocations}
             keyExtractor={(item) => String(item.id)}
+            ListEmptyComponent={
+              <Text className="px-5 py-6 text-center text-sm font-lexend text-muted">
+                No storage locations are configured inside a godown.
+              </Text>
+            }
             renderItem={({ item }) => (
               <Pressable
                 onPress={() => {
-                  onSelect(item.id, warehouseByShelfLocation[item.id] ?? defaultWarehouse);
+                  const warehouseId = warehouseByShelfLocation[String(item.id)];
+                  if (warehouseId == null) return;
+                  onSelect(item.id, warehouseId);
                   setOpen(false);
                 }}
                 className="border-b border-[#e6e9f2] px-5 py-3">

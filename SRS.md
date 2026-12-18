@@ -107,7 +107,7 @@ Specify the target end-to-end workflow of the ProductScanning system:
 
 ### 3.3 DISPATCH — "hands that move the goods"
 1. **View batches:** list of batches with status `QC_PASSED` / `DISPATCH_APPROVED` (product, quantity, UoM, shelf location).
-2. **Raise dispatch order:** pick a batch + client, enter **transporter name, transporter mobile number, vehicle number, container number** (all required) → order `APPROVED` (released immediately); batch → `DISPATCH_APPROVED`; the ordered units are **deducted from product stock immediately**; packing list frozen at raise time.
+2. **Raise dispatch order:** pick a batch + client, enter **transporter name, driver mobile number, vehicle number, container number** (all required) → order `APPROVED` (released immediately); batch → `DISPATCH_APPROVED`; the ordered units are **deducted from product stock immediately**; packing list frozen at raise time.
 3. **Track own orders:** `/mine` list with status (`APPROVED`/`CANCELLED`/`CLOSED_DISPATCHED`/`CLOSED_NOT_DISPATCHED`); cancel an order that has not started loading (stock and QR labels are returned).
 4. **Download packing list:** for its own orders download/print PDF (client, transporter name + mobile, vehicle, container, product, batch number, quantity, UoM, shelf location).
 5. **Load by scan:** start a Loading Session on a raised order (`total` = order/batch quantity); scan each unit's QR (`scanned` increments); duplicates warned, foreign-batch scans flagged; every scan recorded as an event.

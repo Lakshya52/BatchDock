@@ -213,7 +213,7 @@ export async function raise(req: Request, res: Response): Promise<void> {
   };
   const missingTransport = [
     ['transporter name', transport.driver_name],
-    ['transporter mobile number', transport.driver_phone],
+    ['driver mobile number', transport.driver_phone],
     ['vehicle number', transport.vehicle_number],
     ['container number', transport.container_number],
   ].filter(([, value]) => !value).map(([label]) => label);
@@ -571,11 +571,22 @@ export async function recallQr(req: Request, res: Response): Promise<void> {
       }
       const batch = await ctx.findOne('batches', { id: label.batch_id, tenant_id: tenantId, ...divisionScope }, { projection: { _id: 0, product_id: 1 } });
 
-      // The unit leaves this order: drop its line and lower the order quantity.
+      // The unit leaves this order: lower the matching line by one and drop it
+      // only when it reaches zero; other lines on the order stay untouched.
       const orderLines = Array.isArray(order.order_lines) ? order.order_lines : [];
-      const remainingLines = orderLines.filter(
-        (line: any) => idKey(line?.batch_id) !== idKey(label.batch_id),
-      );
+      const remainingLines: any[] = [];
+      let remainingToRemove = 1;
+      for (const line of orderLines) {
+        if (remainingToRemove > 0 && idKey(line?.batch_id) === idKey(label.batch_id)) {
+          const quantity = Math.max(0, Number(line?.quantity) || 0);
+          const taken = Math.min(quantity, remainingToRemove);
+          const left = quantity - taken;
+          remainingToRemove -= taken;
+          if (left > 0) remainingLines.push({ ...line, quantity: left });
+        } else {
+          remainingLines.push(line);
+        }
+      }
       await ctx.updateOne('dispatch_orders', { id: order.id, tenant_id: tenantId, ...divisionScope }, {
         $set: {
           order_lines: remainingLines,

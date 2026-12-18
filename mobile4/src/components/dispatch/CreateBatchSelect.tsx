@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, Pressable, ActivityIndicator, ScrollView } from 'react-native';
 import { router } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react-native';
 
 import { ScreenTitle, SectionHeading } from '@/components/common/Primitives';
 import { useAppData } from '@/contexts/AppDataContext';
@@ -23,6 +23,8 @@ export function CreateBatchSelect() {
   const [results, setResults] = useState<Product[]>([]);
   const [searching, setSearching] = useState(false);
   const [page, setPage] = useState(1);
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
   const debouncedQuery = useDebouncedValue(query, 300);
   const { refreshing, refresh: onRefresh } = usePullRefresh(refresh);
 
@@ -57,7 +59,10 @@ export function CreateBatchSelect() {
     setPage(1);
   }, [debouncedQuery]);
 
+  const selectedProducts = useMemo(() => items.map((item) => item.product), [items]);
+
   const list = useMemo(() => {
+    if (showSelectedOnly) return selectedProducts;
     const normalized = debouncedQuery.trim().toLowerCase();
     if (!normalized) return products;
 
@@ -81,7 +86,7 @@ export function CreateBatchSelect() {
       merged.push(product);
     }
     return merged;
-  }, [products, debouncedQuery, results]);
+  }, [products, debouncedQuery, results, selectedProducts, showSelectedOnly]);
 
   const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -104,12 +109,51 @@ export function CreateBatchSelect() {
   const isSelected = (id: string | number) => items.some((item) => item.product.id === id);
 
   return (
-    <WorkflowShell refreshing={refreshing} onRefresh={onRefresh}>
+    <WorkflowShell
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      footer={
+        <>
+          <Text
+            className={`mb-3 text-center text-xs font-lexend-semibold ${
+              items.length > 0 ? 'text-brand' : 'text-muted'
+            }`}>
+            {items.length === 0
+              ? 'No grades selected yet'
+              : `${items.length} grade${items.length === 1 ? '' : 's'} selected`}
+          </Text>
+          <StepActions
+            onPrevious={() => router.back()}
+            onNext={() => router.push('/batches/create/quantity')}
+            nextDisabled={items.length === 0}
+          />
+        </>
+      }>
       <ScreenTitle>Create a Stock Batch</ScreenTitle>
       <BatchStepper active={1} />
 
-      <View className="mt-7">
+      <View className="mt-7 flex-row items-center justify-between gap-3">
         <SectionHeading>Select Products To Add</SectionHeading>
+        {/* {items.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              const next = !showSelectedOnly;
+              setShowSelectedOnly(next);
+              if (next) setQuery('');
+              setPage(1);
+            }}
+            accessibilityLabel={showSelectedOnly ? 'Show all products' : 'Show selected products only'}
+            className={`rounded-full px-3 py-1.5 ${
+              showSelectedOnly ? 'bg-brand' : 'border border-brand bg-canvas'
+            }`}>
+            <Text
+              className={`text-[10px] font-lexend-semibold ${
+                showSelectedOnly ? 'text-white' : 'text-brand'
+              }`}>
+              {showSelectedOnly ? 'Show all' : 'Selected only'}
+            </Text>
+          </Pressable>
+        ) : null} */}
       </View>
 
       <View className="mt-3 flex-row gap-2">
@@ -139,6 +183,39 @@ export function CreateBatchSelect() {
         </View>
       </View>
       {searching ? <ActivityIndicator className="mt-2" color="#0b218c" /> : null}
+
+      {items.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          className="mt-3">
+          <View className="flex-row gap-2 pr-1">
+            {items.map((item) => {
+              const label = item.product.grade || item.product.name;
+              return (
+                <View
+                  key={String(item.product.id)}
+                  style={{ paddingLeft: 12, paddingRight: 6, paddingVertical: 4 }}
+                  className="flex-row items-center gap-1.5 rounded-full border border-[#0ba178] bg-[#eef8f4]">
+                  <Text
+                    numberOfLines={1}
+                    className="max-w-[140px] text-[11px] font-lexend-semibold text-brand">
+                    {label}
+                  </Text>
+                  <Pressable
+                    onPress={() => removeProduct(item.product.id)}
+                    accessibilityLabel={`Remove ${label}`}
+                    hitSlop={8}
+                    className="h-5 w-5 items-center justify-center rounded-full bg-white">
+                    <X size={12} color="#0b8c6f" />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : null}
 
       {list.length > 0 ? (
         pageCount > 1 ? (
@@ -172,63 +249,101 @@ export function CreateBatchSelect() {
         )
       ) : null}
 
-      <View className="mt-4 overflow-hidden rounded-2xl border border-[#e6e9f2] bg-canvas">
-        {grouped.map((group) => (
-          <View key={group.name}>
-            <View className="flex-row items-center justify-between border-b border-[#e6e9f2] bg-[#f7f8fc] px-4 py-2">
-              <Text className="text-[11px] font-lexend-bold uppercase text-brand">{group.name}</Text>
-              <Text className="text-[10px] font-lexend text-muted">{group.grades.length}</Text>
-            </View>
-            {group.grades.map((product, index) => {
-              const selected = isSelected(product.id);
-              return (
-                <Pressable
-                  key={product.id}
-                  onPress={() => (selected ? removeProduct(product.id) : addProduct(product))}
-                  className={`flex-row items-center justify-between px-4 py-3 ${
-                    index !== group.grades.length - 1 ? 'border-b border-[#e6e9f2]' : ''
-                  } ${selected ? 'bg-[#eef8f4]' : ''}`}>
-                  <View className="flex-1">
-                    <Text className="text-sm font-lexend-semibold text-ink">{product.grade || product.name}</Text>
-                    <View className="mt-1 flex-row items-center gap-2">
-                      <View className="rounded bg-[#0ba178] px-1.5 py-0.5">
-                        <Text className="text-[8px] font-lexend-semibold text-white">{product.name}</Text>
-                      </View>
-                      <Text className="text-[10px] font-lexend text-muted">SKU : {product.sku}</Text>
+      <View className="mt-4 gap-3">
+        {grouped.map((group) => {
+          const collapsed = collapsedGroups.has(group.name);
+          const selectedInGroup = group.grades.filter((product) => isSelected(product.id)).length;
+          return (
+            <View
+              key={group.name}
+              className="overflow-hidden rounded-2xl border border-[#e6e9f2] bg-canvas">
+              <Pressable
+                onPress={() =>
+                  setCollapsedGroups((current) => {
+                    const next = new Set(current);
+                    if (next.has(group.name)) next.delete(group.name);
+                    else next.add(group.name);
+                    return next;
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityState={{ expanded: !collapsed }}
+                accessibilityLabel={`${collapsed ? 'Expand' : 'Collapse'} ${group.name}`}
+                style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+                className="min-h-[56px] flex-row items-center justify-between bg-[#f7f8fc] px-4 py-3">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[13px] font-lexend-bold uppercase text-brand">
+                    {group.name}
+                  </Text>
+                  <Text className="mt-0.5 text-[11px] font-lexend text-muted">
+                    {selectedInGroup > 0
+                      ? `${selectedInGroup} of ${group.grades.length} selected`
+                      : `${group.grades.length} grade${group.grades.length === 1 ? '' : 's'}`}
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-3">
+                  {selectedInGroup > 0 ? (
+                    <View className="rounded-full bg-[#0ba178] px-2 py-0.5">
+                      <Text className="text-[10px] font-lexend-semibold text-white">
+                        {selectedInGroup}
+                      </Text>
                     </View>
+                  ) : null}
+                  <View className="h-8 w-8 items-center justify-center rounded-full bg-[#e8edfb]">
+                    {collapsed ? (
+                      <ChevronRight size={18} color="#0b218c" />
+                    ) : (
+                      <ChevronDown size={18} color="#0b218c" />
+                    )}
                   </View>
-                  <View
-                    className={`h-8 w-8 items-center justify-center rounded-lg border ${
-                      selected ? 'border-[#0ba178] bg-[#0ba178]' : 'border-[#dfe3ee]'
+                </View>
+              </Pressable>
+              {!collapsed
+                ? group.grades.map((product, index) => {
+                const selected = isSelected(product.id);
+                return (
+                  <Pressable
+                    key={product.id}
+                    onPress={() => (selected ? removeProduct(product.id) : addProduct(product))}
+                    style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+                    className={`flex-row items-center justify-between border-t border-[#e6e9f2] px-4 py-3 ${
+                      selected ? 'bg-[#eef8f4]' : ''
                     }`}>
-                    {selected ? <Check size={18} color="#ffffff" /> : <Plus size={18} color="#14204b" />}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+                    <View className="flex-1">
+                      <Text className="text-sm font-lexend-semibold text-ink">{product.grade || product.name}</Text>
+                      <View className="mt-1 flex-row items-center gap-2">
+                        <View className="rounded bg-[#0ba178] px-1.5 py-0.5">
+                          <Text className="text-[8px] font-lexend-semibold text-white">{product.name}</Text>
+                        </View>
+                        <Text className="text-[10px] font-lexend text-muted">SKU : {product.sku}</Text>
+                      </View>
+                    </View>
+                    <View
+                      className={`h-9 w-9 items-center justify-center rounded-lg border ${
+                        selected ? 'border-[#0ba178] bg-[#0ba178]' : 'border-[#dfe3ee]'
+                      }`}>
+                      {selected ? <Check size={18} color="#ffffff" /> : <Plus size={18} color="#14204b" />}
+                    </View>
+                  </Pressable>
+                );
+              })
+                : null}
+            </View>
+          );
+        })}
         {list.length === 0 && !searching ? (
-          <Text className="px-4 py-6 text-center text-sm text-muted">
-            {debouncedQuery.trim() ? `No grades match “${debouncedQuery.trim()}”.` : 'No products available.'}
-          </Text>
+          <View className="rounded-2xl border border-[#e6e9f2] bg-canvas">
+            <Text className="px-4 py-6 text-center text-sm text-muted">
+              {showSelectedOnly
+                ? 'No grades selected.'
+                : debouncedQuery.trim()
+                  ? `No grades match “${debouncedQuery.trim()}”.`
+                  : 'No products available.'}
+            </Text>
+          </View>
         ) : null}
       </View>
 
-      <StepActions
-        onPrevious={() => router.back()}
-        onNext={() => router.push('/batches/create/quantity')}
-        nextDisabled={items.length === 0}
-      />
-
-      <Text
-        className={`mt-3 text-center text-xs font-lexend-semibold ${
-          items.length > 0 ? 'text-brand' : 'text-muted'
-        }`}>
-        {items.length === 0
-          ? 'No grades selected yet'
-          : `${items.length} grade${items.length === 1 ? '' : 's'} selected`}
-      </Text>
     </WorkflowShell>
   );
 }

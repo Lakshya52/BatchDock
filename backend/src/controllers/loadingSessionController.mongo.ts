@@ -1649,6 +1649,10 @@ export async function finalise(req: Request, res: Response): Promise<void> {
         for (const entry of restores.values()) {
           await ctx.updateOne('products', { id: entry.productId, tenant_id: tenantId, ...df }, { $inc: { quantity: entry.quantity } });
         }
+        const batchIds = Array.isArray(order.order_lines) && order.order_lines.length
+          ? order.order_lines.map((line: any) => line.batch_id)
+          : [batch.id];
+        await ctx.updateMany('qr_labels', { batch_id: { $in: batchIds }, dispatch_order_id: order.id, recall_status: { $ne: 'RECALLED' }, tenant_id: tenantId, ...df }, { $set: { dispatch_order_id: null } });
       } else if (outcome === 'NOT_DISPATCHED' && !order.stock_reserved_at_order) {
         const batchIds = Array.isArray(order.order_lines) && order.order_lines.length
           ? order.order_lines.map((line: any) => line.batch_id)
@@ -1872,10 +1876,16 @@ export async function cancel(req: Request, res: Response): Promise<void> {
       }
 
       const batch = await ctx.findOne('batches', { id: session.batch_id, tenant_id: tenantId, ...df });
-      if (batch) {
-        await ctx.updateOne(
+      const rawBatchIds: any[] = [
+        session.batch_id,
+        ...(Array.isArray(session.batch_ids) ? session.batch_ids : []),
+        ...(Array.isArray(session.order_lines) ? session.order_lines.map((line: any) => line?.batch_id) : []),
+      ].filter((batchId) => batchId !== undefined && batchId !== null && batchId !== '');
+      const batchIds = [...new Map(rawBatchIds.map((batchId) => [idKey(batchId), batchId])).values()];
+      if (batchIds.length > 0) {
+        await ctx.updateMany(
           'batches',
-          { id: batch.id, status: 'LOADING', tenant_id: tenantId, ...df },
+          { id: { $in: batchIds }, status: 'LOADING', tenant_id: tenantId, ...df },
           { $set: { status: 'DISPATCH_APPROVED' } }
         );
       }
